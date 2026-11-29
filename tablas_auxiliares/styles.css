@@ -728,8 +728,7 @@ main {
 }
 .add-record-grid .full { grid-column: 1 / -1; }
 .add-record-grid label { font-size: 10px; font-weight: 700; color: #64748b; }
-.add-record-grid input,
-.add-record-grid select {
+.add-record-grid input {
   display: block;
   width: 100%;
   height: 42px;
@@ -740,6 +739,102 @@ main {
   background: #fff;
   color: #17324d;
   font: 600 12px Inter, sans-serif;
+}
+.aux-picker-box {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.add-record-grid .aux-picker-input {
+  margin-top: 0;
+  padding-right: 42px;
+}
+.aux-picker-arrow {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  z-index: 3;
+  width: 38px;
+  border: 0;
+  border-left: 1px solid #dfe7ef;
+  border-radius: 0 8px 8px 0;
+  background: transparent;
+  color: #334e68;
+  cursor: pointer;
+}
+.aux-picker-arrow:hover { background: #eef4fa; }
+.aux-picker-menu {
+  position: fixed;
+  inset: auto;
+  z-index: 2147483000;
+  display: none;
+  width: 100%;
+  max-height: 360px;
+  margin: 0;
+  padding: 5px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  pointer-events: auto;
+  touch-action: pan-y;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, .2);
+}
+.aux-picker-menu.open { display: block; }
+.aux-picker-option {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #172033;
+  text-align: left;
+  font: 500 13px Inter, Arial, sans-serif;
+  cursor: pointer;
+}
+.aux-picker-option:hover { background: #eef4fa; color: #0f5fbf; }
+.aux-picker-empty { display: block; padding: 9px 10px; color: #64748b; font-size: 12px; }
+.aux-field-with-tooltip { position: relative; }
+.aux-field-tooltip {
+  position: absolute;
+  left: 12px;
+  bottom: calc(100% - 18px);
+  z-index: 13000;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 64px));
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #172033;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, .24);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity .15s ease, transform .15s ease, visibility .15s ease;
+}
+.aux-field-tooltip::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: 100%;
+  border: 6px solid transparent;
+  border-top-color: #172033;
+}
+.aux-field-with-tooltip:hover .aux-field-tooltip,
+.aux-field-with-tooltip:focus-within .aux-field-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
 }
 .add-record-help { margin: 14px 0 0; color: #64748b; font-size: 11px; }
 .new-aux-record td { background: #eff6ff !important; }

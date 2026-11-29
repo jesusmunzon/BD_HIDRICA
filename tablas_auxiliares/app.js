@@ -970,35 +970,195 @@ function auxiliaryPopulationGroups() {
 function escapeOption(value) {
   return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 }
+function createAuxPicker(source, values, placeholder, onSelect) {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.id = source.id;
+  input.name = source.name || source.id;
+  input.className = "aux-picker-input";
+  input.placeholder = placeholder;
+  input.autocomplete = "off";
+
+  const box = document.createElement("span");
+  box.className = "aux-picker-box";
+  const arrow = document.createElement("button");
+  arrow.type = "button";
+  arrow.className = "aux-picker-arrow";
+  arrow.textContent = "▼";
+  arrow.setAttribute("aria-label", "Mostrar opciones");
+  const menu = document.createElement("span");
+  menu.className = "aux-picker-menu";
+  menu.setAttribute("role", "listbox");
+  menu.setAttribute("popover", "manual");
+  box.append(input, arrow, menu);
+  source.replaceWith(box);
+
+  let options = [];
+  const setOptions = (next) => {
+    options = [...new Set(next.filter(Boolean))].sort((a, b) =>
+      String(a).localeCompare(String(b), "es", { numeric: true, sensitivity: "base" }),
+    );
+  };
+  setOptions(values);
+
+  const positionMenu = () => {
+    if (!menu.classList.contains("open")) return;
+    const rect = box.getBoundingClientRect();
+    const margin = 12;
+    const availableBelow = window.innerHeight - rect.bottom - margin;
+    const availableAbove = rect.top - margin;
+    const openAbove = availableBelow < 220 && availableAbove > availableBelow;
+    const available = openAbove ? availableAbove - 8 : availableBelow - 8;
+    menu.style.left = `${Math.max(margin, Math.min(rect.left, window.innerWidth - rect.width - margin))}px`;
+    menu.style.width = `${rect.width}px`;
+    menu.style.maxHeight = `${Math.max(160, Math.min(360, available))}px`;
+    menu.style.top = openAbove ? "auto" : `${rect.bottom + 4}px`;
+    menu.style.bottom = openAbove ? `${window.innerHeight - rect.top + 4}px` : "auto";
+  };
+  const close = () => {
+    if (typeof menu.hidePopover === "function" && menu.matches(":popover-open")) menu.hidePopover();
+    menu.classList.remove("open");
+    menu.removeAttribute("style");
+  };
+  const choose = (value) => {
+    input.value = value;
+    onSelect?.(value);
+    close();
+    input.focus();
+  };
+  const render = (all = false) => {
+    const typed = input.value.trim().toLocaleLowerCase("es");
+    const matches = options.filter(
+      (value) => all || !typed || String(value).toLocaleLowerCase("es").startsWith(typed),
+    );
+    menu.innerHTML = matches.length
+      ? matches.map((value) => `<button type="button" class="aux-picker-option" data-value="${escapeOption(value)}">${escapeOption(value)}</button>`).join("")
+      : `<span class="aux-picker-empty">Valor nuevo. Puedes continuar escribiendo.</span>`;
+    menu.classList.add("open");
+    if (typeof menu.showPopover === "function" && !menu.matches(":popover-open")) menu.showPopover();
+    positionMenu();
+  };
+
+  arrow.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    menu.classList.contains("open") ? close() : render(true);
+  });
+  input.addEventListener("input", () => {
+    render(false);
+    onSelect?.(input.value);
+  });
+  menu.addEventListener("click", (event) => {
+    const option = event.target.closest(".aux-picker-option");
+    if (option) choose(option.dataset.value);
+  });
+  menu.addEventListener("pointerdown", (event) => event.stopPropagation());
+  menu.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    menu.scrollTop += event.deltaY;
+  }, { passive: false });
+  document.addEventListener("pointerdown", (event) => {
+    if (!box.contains(event.target) && !menu.contains(event.target)) close();
+  });
+  window.addEventListener("resize", positionMenu);
+  window.addEventListener("scroll", positionMenu, true);
+
+  return { input, setOptions, close };
+}
+function auxiliaryDeviceCatalog() {
+  const catalog = [];
+  const seen = new Set();
+  for (let index = state.matrix.length - 1; index >= 2; index -= 1) {
+    const row = state.matrix[index];
+    if (rowType(row) !== "detail") continue;
+    const code = String(row[0] ?? "").trim();
+    if (!code || seen.has(code.toLocaleLowerCase("es"))) continue;
+    seen.add(code.toLocaleLowerCase("es"));
+    catalog.push({
+      code,
+      name: String(row[1] ?? "").trim(),
+      population: String(row[2] ?? "").trim(),
+    });
+  }
+  return catalog;
+}
 function initializeAddAuxRecord() {
   const button = $("addAuxRecord");
   const dialog = $("addAuxRecordDialog");
   const form = $("addAuxRecordForm");
-  const groupSelect = $("newAuxGroup");
+  const groupSource = $("newAuxGroup");
+  const factorSource = $("newAuxFactor");
+  const codeSource = $("newAuxCode");
+  const nameInput = $("newAuxName");
   const populationInput = $("newAuxPopulation");
-  if (!button || !dialog || !form || !groupSelect) return;
-  const fillGroups = () => {
-    groupSelect.innerHTML = '<option value="">Seleccionar población...</option>' +
-      auxiliaryPopulationGroups().map((group) => `<option value="${escapeOption(group)}">${escapeOption(group)}</option>`).join("");
+  if (!button || !dialog || !form || !groupSource || !factorSource || !codeSource || !nameInput || !populationInput) return;
+
+  const groupLabel = groupSource.closest("label");
+  const groupLabelText = groupLabel?.childNodes
+    ? [...groupLabel.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim())
+    : null;
+  if (groupLabelText) groupLabelText.textContent = "POBLACIÓN BALANCE ";
+
+  const groupPicker = createAuxPicker(
+    groupSource,
+    auxiliaryPopulationGroups(),
+    "Seleccionar POBLACIÓN BALANCE...",
+  );
+  const factorPicker = createAuxPicker(
+    factorSource,
+    ["-1", "0", "1"],
+    "Seleccionar factor...",
+  );
+  factorPicker.input.value = "1";
+
+  const completeDevice = (value) => {
+    const normalized = String(value ?? "").trim().toLocaleLowerCase("es");
+    const hit = auxiliaryDeviceCatalog().find(
+      (record) => record.code.toLocaleLowerCase("es") === normalized,
+    );
+    if (!hit) return;
+    nameInput.value = hit.name;
+    populationInput.value = hit.population;
   };
+  const codePicker = createAuxPicker(
+    codeSource,
+    auxiliaryDeviceCatalog().map((record) => record.code),
+    "Código de dispositivo",
+    completeDevice,
+  );
+  const codeLabel = codePicker.input.closest("label");
+  codeLabel?.classList.add("aux-field-with-tooltip");
+  const note = document.createElement("span");
+  note.className = "aux-field-tooltip";
+  note.textContent = "Al introducir COD_DISP se autocompletan NOM_DISP y Población. Después podrás editarlos.";
+  codeLabel?.appendChild(note);
+
   const close = () => {
     if (dialog.open) dialog.close();
     form.reset();
-    $("newAuxFactor").value = "1";
+    groupPicker.input.value = "";
+    codePicker.input.value = "";
+    factorPicker.input.value = "1";
+    nameInput.value = "";
+    populationInput.value = "";
+    [groupPicker, codePicker, factorPicker].forEach((picker) => picker.close());
   };
-  button.addEventListener("click", () => { fillGroups(); dialog.showModal(); });
+  button.addEventListener("click", () => {
+    groupPicker.setOptions(auxiliaryPopulationGroups());
+    codePicker.setOptions(auxiliaryDeviceCatalog().map((record) => record.code));
+    dialog.showModal();
+  });
   $("closeAuxRecordDialog")?.addEventListener("click", close);
   $("cancelAuxRecord")?.addEventListener("click", close);
-  groupSelect.addEventListener("change", () => {
-    populationInput.value = groupSelect.value;
-  });
+
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const group = groupSelect.value.trim();
-    const code = $("newAuxCode").value.trim();
-    const name = $("newAuxName").value.trim();
+    const group = groupPicker.input.value.trim();
+    const code = codePicker.input.value.trim();
+    const name = nameInput.value.trim();
     const population = populationInput.value.trim();
-    const factor = Number($("newAuxFactor").value);
+    const factor = Number(factorPicker.input.value);
     if (!group || !code || !name || !population || ![-1, 0, 1].includes(factor)) {
       toast("Completa todos los campos del nuevo registro");
       return;
@@ -1014,7 +1174,7 @@ function initializeAddAuxRecord() {
       }
       if (groupStart >= 0 && type === "total") { insertIndex = index; break; }
     }
-    if (groupStart < 0) { toast("No se encontró el grupo de población"); return; }
+    if (groupStart < 0) { toast("No se encontró POBLACIÓN BALANCE"); return; }
     if (insertIndex < 0) insertIndex = state.matrix.length;
     const newRow = Array(21).fill("");
     newRow[0] = code;
