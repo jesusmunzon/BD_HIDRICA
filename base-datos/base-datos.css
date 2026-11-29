@@ -2600,27 +2600,105 @@ body.dark .simulation-dialog {
   transform: translateY(0);
 }
 
-/* Listados de autocompletado */
-.autocomplete-box{position:relative;display:block;width:100%;margin-top:5px}
-.formGrid .autocomplete-box input{margin-top:0;padding-right:42px}
-.autocomplete-arrow{position:absolute;top:1px;right:1px;bottom:1px;width:38px;border:0;border-left:1px solid var(--line);border-radius:0 7px 7px 0;background:transparent;color:#334e68;cursor:pointer;z-index:3}
-.autocomplete-arrow:hover{background:#eef4fa}
-.autocomplete-menu{position:absolute;z-index:11000;top:calc(100% + 4px);left:0;right:0;display:none;max-height:240px;overflow-y:auto;padding:5px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;box-shadow:0 14px 32px rgba(15,23,42,.2)}
-.autocomplete-menu.open{display:block}
-.autocomplete-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:transparent;color:#172033;text-align:left;font:500 13px Inter,Arial,sans-serif}
-.autocomplete-option:hover{background:#eef4fa;color:#0f5fbf}
-.autocomplete-empty{display:block;padding:9px 10px;color:#64748b;font-size:12px;font-weight:500;line-height:1.4}
-
-/* Correcciones de interacción del listado */
+/* Listados de autocompletado: definicion unica */
+.autocomplete-box {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.formGrid .autocomplete-box input {
+  margin-top: 0;
+  padding-right: 42px;
+}
+.autocomplete-arrow {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  z-index: 3;
+  width: 38px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0 7px 7px 0;
+  background: transparent;
+  color: #334e68;
+  cursor: pointer;
+}
+.autocomplete-arrow:hover {
+  background: #eef4fa;
+}
 .autocomplete-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 11000;
+  display: none;
+  width: 100%;
+  max-height: 240px;
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
   pointer-events: auto;
+  touch-action: pan-y;
+  padding: 5px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, .2);
 }
-.autocomplete-menu::-webkit-scrollbar { width: 12px; }
-.autocomplete-menu::-webkit-scrollbar-track { background: #eef2f7; border-radius: 999px; }
-.autocomplete-menu::-webkit-scrollbar-thumb { background: #94a3b8; border: 2px solid #eef2f7; border-radius: 999px; }
-.autocomplete-menu::-webkit-scrollbar-thumb:hover { background: #64748b; }
+.autocomplete-menu.open {
+  display: block;
+}
+.autocomplete-menu.autocomplete-menu-floating {
+  position: fixed;
+  inset: auto;
+  right: auto;
+  z-index: 2147483000;
+  max-height: 360px;
+  margin: 0;
+}
+.autocomplete-option {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #172033;
+  text-align: left;
+  font: 500 13px Inter, Arial, sans-serif;
+  cursor: pointer;
+}
+.autocomplete-option:hover {
+  background: #eef4fa;
+  color: #0f5fbf;
+}
+.autocomplete-empty {
+  display: block;
+  padding: 9px 10px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.autocomplete-menu::-webkit-scrollbar {
+  width: 12px;
+}
+.autocomplete-menu::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: #eef2f7;
+}
+.autocomplete-menu::-webkit-scrollbar-thumb {
+  border: 2px solid #eef2f7;
+  border-radius: 999px;
+  background: #94a3b8;
+}
+.autocomplete-menu::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
 
 /* Refuerzo visual de campos calculados */
 .formGrid input[readonly],
@@ -2631,16 +2709,4 @@ body.dark .simulation-dialog {
   pointer-events: none;
 }
 
-/* Ajuste del listado Poblacion en CHG */
-body:has(.tab[data-dataset="chg"].active) #editFields .autocomplete-box {
-  position: relative;
-  width: 100%;
-}
-body:has(.tab[data-dataset="chg"].active) #editFields .autocomplete-menu {
-  left: 0;
-  right: 0;
-  width: 100%;
-  min-width: 100%;
-  max-height: 220px;
-  z-index: 12000;
-}
+

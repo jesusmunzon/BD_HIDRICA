@@ -573,9 +573,13 @@ function relatedPopulation(codeField, populationField, code, currentId = null) {
   return null;
 }
 function initializeFieldLists() {
-  document.querySelectorAll("#editFields .autocomplete-box").forEach(box=>{
-    const input=box.querySelector("input"), button=box.querySelector(".autocomplete-arrow"), menu=box.querySelector(".autocomplete-menu");
+  document.querySelectorAll("#editFields .autocomplete-box").forEach((box) => {
+    const input = box.querySelector("input");
+    const button = box.querySelector(".autocomplete-arrow");
+    const menu = box.querySelector(".autocomplete-menu");
+    const floating = activeKey === "chg" || activeKey === "longitud";
     let values = autocompleteValues(activeKey, input.name);
+
     if (box.dataset.values) {
       try {
         const embeddedValues = JSON.parse(box.dataset.values);
@@ -584,28 +588,92 @@ function initializeFieldLists() {
         console.warn("No se pudo leer el listado del campo", input.name, error);
       }
     }
-    const close=()=>menu.classList.remove("open");
-    const render=(all=false)=>{
-      const typed=input.value.trim().toLocaleLowerCase("es");
-      const matches=values.filter(v=>all||!typed||v.toLocaleLowerCase("es").startsWith(typed));
-      menu.innerHTML=matches.length
-        ? matches.map(v=>`<button type="button" class="autocomplete-option" data-value="${esc(v)}">${esc(v)}</button>`).join("")
-        : `<span class="autocomplete-empty">Valor nuevo. Completa libremente los campos relacionados.</span>`;
-      menu.classList.add("open");
+
+    const positionMenu = () => {
+      if (!floating || !menu.classList.contains("open")) return;
+      const rect = box.getBoundingClientRect();
+      const margin = 12;
+      const availableBelow = window.innerHeight - rect.bottom - margin;
+      const availableAbove = rect.top - margin;
+      const openAbove = availableBelow < 220 && availableAbove > availableBelow;
+      const available = openAbove ? availableAbove - 8 : availableBelow - 8;
+      menu.style.left = `${Math.max(margin, Math.min(rect.left, window.innerWidth - rect.width - margin))}px`;
+      menu.style.width = `${rect.width}px`;
+      menu.style.maxHeight = `${Math.max(160, Math.min(360, available))}px`;
+      menu.style.top = openAbove ? "auto" : `${rect.bottom + 4}px`;
+      menu.style.bottom = openAbove ? `${window.innerHeight - rect.top + 4}px` : "auto";
     };
-    const select=value=>{input.value=value; input.dispatchEvent(new Event("input",{bubbles:true})); input.dispatchEvent(new Event("change",{bubbles:true})); close(); input.focus();};
-    button.onclick=e=>{e.preventDefault();e.stopPropagation();menu.classList.contains("open")?close():render(true);};
-    input.addEventListener("input",()=>render(false));
-    input.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
-    menu.addEventListener("mousedown", e => {
-      const option = e.target.closest(".autocomplete-option");
-      if (option) { e.preventDefault(); select(option.dataset.value); }
-      else e.stopPropagation();
+
+    const close = () => {
+      if (typeof menu.hidePopover === "function" && menu.matches(":popover-open")) {
+        menu.hidePopover();
+      }
+      menu.classList.remove("open", "autocomplete-menu-floating");
+      menu.removeAttribute("popover");
+      menu.removeAttribute("style");
+    };
+
+    const render = (all = false) => {
+      const typed = input.value.trim().toLocaleLowerCase("es");
+      const matches = values.filter(
+        (value) => all || !typed || value.toLocaleLowerCase("es").startsWith(typed),
+      );
+      menu.innerHTML = matches.length
+        ? matches
+            .map(
+              (value) =>
+                `<button type="button" class="autocomplete-option" data-value="${esc(value)}">${esc(value)}</button>`,
+            )
+            .join("")
+        : `<span class="autocomplete-empty">Valor nuevo. Completa libremente los campos relacionados.</span>`;
+
+      menu.classList.add("open");
+      if (floating) {
+        menu.setAttribute("popover", "manual");
+        menu.classList.add("autocomplete-menu-floating");
+        if (typeof menu.showPopover === "function" && !menu.matches(":popover-open")) {
+          menu.showPopover();
+        }
+        positionMenu();
+      }
+    };
+
+    const select = (value) => {
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      close();
+      input.focus();
+    };
+
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      menu.classList.contains("open") ? close() : render(true);
     });
-    menu.addEventListener("pointerdown", e => e.stopPropagation());
-    document.addEventListener("pointerdown", event => {
+    input.addEventListener("input", () => render(false));
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") close();
+    });
+    menu.addEventListener("click", (event) => {
+      const option = event.target.closest(".autocomplete-option");
+      if (option) select(option.dataset.value);
+    });
+    menu.addEventListener("pointerdown", (event) => event.stopPropagation());
+    menu.addEventListener(
+      "wheel",
+      (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        menu.scrollTop += event.deltaY;
+      },
+      { passive: false },
+    );
+    document.addEventListener("pointerdown", (event) => {
       if (!box.contains(event.target) && !menu.contains(event.target)) close();
     });
+    window.addEventListener("resize", positionMenu);
+    $("editDialog")?.addEventListener("close", close, { once: true });
   });
 }
 function redOriginLookup(origin2, currentId = null) {
